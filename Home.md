@@ -1,1 +1,74 @@
-Welcome to the gronka wiki!
+# gronka
+
+a discord bot that downloads media from social media platforms and urls, then converts it to gifs.
+
+## what it does
+
+gronka downloads videos and images from social media platforms or direct urls, stores them, and can convert them to gifs.
+
+### downloading media
+
+download media from social platforms using the `/download` command:
+
+- twitter/x
+- tiktok
+- instagram
+- youtube
+- reddit
+- facebook
+- threads
+
+you can also download media from direct urls using `/convert` with a url parameter. the bot handles videos and images from most common sources.
+
+### converting media
+
+convert downloaded media or files you upload to gifs:
+
+- video formats: mp4, mov, webm, avi, mkv
+- image formats: png, jpg, jpeg, webp, gif
+
+gifs can also be converted to gifs with different quality settings or optimizations.
+
+## getting started
+
+- [Quick-Start](Quick-Start) - get up and running in minutes
+- [Installation](Installation) - detailed installation instructions
+- [Configuration](Configuration) - configure environment variables
+- [Test-Bot](Test-Bot) - run separate test and production bots
+
+## user guide
+
+- [Commands](Commands) - complete command reference
+- [Docker-Deployment](Docker-Deployment) - deploy with docker
+- [Docker-Quick-Reference](Docker-Quick-Reference) - quick docker commands
+- [R2-Storage](R2-Storage) - configure cloudflare r2 storage
+- [Cobalt-Integration](Cobalt-Integration) - set up social media downloads
+- [Test-Bot](Test-Bot) - test and production bot separation
+
+## reference
+
+- [API-Endpoints](API-Endpoints) - http api endpoints
+- [Technical-Specification](Technical-Specification) - complete technical documentation
+- [Logging-Platform](Logging-Platform) - logging and monitoring
+
+## troubleshooting
+
+- [Troubleshooting](Troubleshooting) - common issues and solutions
+
+## resources
+
+- [github repository](https://github.com/thedorekaczynski/gronka)
+- [issues](https://github.com/thedorekaczynski/gronka/issues)
+- [changelog](https://github.com/thedorekaczynski/gronka/blob/main/CHANGELOG.md)
+
+## how it works
+
+gronka consists of three components:
+
+1. **discord bot** - the part that lives in your server, downloads media, and does the converting
+2. **r2 storage** - stores and serves videos, images, and gifs via cloudflare r2 (optional, falls back to local storage)
+3. **webui** (optional) - a dashboard for statistics, logs, operation tracking, moderation, and bot settings (like url-only mode)
+
+## license
+
+MIT
