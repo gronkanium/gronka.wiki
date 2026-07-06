@@ -35,6 +35,7 @@ gifs can also be converted to gifs with different quality settings or optimizati
 - [Running-for-Free](Running-for-Free) - the zero-cost setup path, from hardware to storage
 - [Installation](Installation) - detailed installation instructions
 - [Configuration](Configuration) - configure environment variables
+- [Bot-Settings](Bot-Settings) - live-editable settings in the webui
 - [Test-Bot](Test-Bot) - run separate test and production bots
 
 ## user guide

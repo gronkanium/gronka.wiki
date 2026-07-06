@@ -1,4 +1,4 @@
-all environment variables and configuration options for gronka.
+all environment variables and configuration options for gronka. environment variables require a restart to change - for the live-editable settings managed from the webui (delivery policy, admin list, maintenance mode, and more), see [test bot documentation](Bot-Settings]].
 
 ## required variables
 
@@ -909,7 +909,7 @@ npm run bot:register:test
 npm run bot:register:prod
 ```
 
-for more details, see the [test bot documentation](Test-Bot).
+for more details, see the [[Test-Bot).
 
 ## local vs docker deployment variable handling
 
