@@ -63,5 +63,6 @@ see the [test bot documentation](Test-Bot) for complete setup instructions.
 ## next steps
 
 - read the [installation guide](Installation) for detailed setup
+- see [running for free](Running-for-Free) for the zero-cost hosting + storage path
 - check the [technical specification](Technical-Specification) for advanced configuration
 - see [docker deployment](Docker-Deployment) for production deployment

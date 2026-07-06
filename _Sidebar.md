@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Quick-Start](Quick-Start)
+- [Running-for-Free](Running-for-Free)
 - [Installation](Installation)
 - [Configuration](Configuration)
 

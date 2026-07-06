@@ -32,6 +32,7 @@ gifs can also be converted to gifs with different quality settings or optimizati
 ## getting started
 
 - [Quick-Start](Quick-Start) - get up and running in minutes
+- [Running-for-Free](Running-for-Free) - the zero-cost setup path, from hardware to storage
 - [Installation](Installation) - detailed installation instructions
 - [Configuration](Configuration) - configure environment variables
 - [Test-Bot](Test-Bot) - run separate test and production bots
