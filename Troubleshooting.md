@@ -36,10 +36,10 @@ look for "bot logged in as" message in logs. if missing:
 
 ```bash
 # docker
-docker compose run --rm app npm run register-commands
+docker compose run --rm app bun run register-commands
 
 # local
-npm run register-commands
+bun run register-commands
 ```
 
 ### wait for propagation
@@ -119,7 +119,12 @@ check if the platform is supported by cobalt:
 - youtube
 - reddit
 - facebook
-- threads
+- twitch clips
+- soundcloud
+- tumblr
+- streamable
+- dailymotion
+- snapchat
 
 for unsupported platforms, use `/convert` with a direct media url.
 

@@ -1,5 +1,34 @@
 all available commands and context menu options in gronka.
 
+## prefix commands
+
+every slash command is also available as a message (prefix) command. the default prefix is `^g` (configurable per server), and mentioning the bot always works as a prefix regardless of the configured one.
+
+```
+^g download https://twitter.com/user/status/123
+^g convert https://example.com/video.mp4 quality=high start=0:05 end=0:10
+^g optimize lossy=50        (with a gif attached, or replying to one)
+^g info
+^g stats
+^g help
+@gronka download https://twitter.com/user/status/123
+```
+
+**usage:**
+
+- options go after the command as `key=value` pairs: `quality`, `optimize`, `lossy`, `start`/`start_time`, `end`/`end_time`
+- `^g convert` and `^g optimize` accept a url, an attachment on your message, or an attachment on the message you're replying to
+- a bare mention of the bot shows a compact prompt; `^g help` shows the full help embed with the current prefix, commands, and options
+- unknown prefix commands are ignored silently so gronka doesn't clash with other bots sharing the same prefix; unknown commands after an explicit mention get a short pointer to help
+- in dms the default prefix always applies
+
+**changing the prefix (per server):**
+
+- `^g prefix` — show the current prefix (anyone)
+- `^g prefix !` — set a new prefix (requires the manage server permission); 1-3 printable characters, no spaces, and not `@`, `#`, `<`, `>`, backticks, or backslashes
+- `^g prefix reset` — go back to the default
+- if the prefix is ever forgotten or clashes with another bot, mentioning the bot always works: `@gronka prefix !`
+
 ## slash commands
 
 ### `/convert`
@@ -101,36 +130,18 @@ optimize an existing gif to reduce file size.
 /optimize url:https://example.com/gif.gif lossy:50
 ```
 
-### `/stats`
-
-view storage statistics.
-
-**parameters:** none
-
-**usage:**
-
-- shows total files stored (gifs, videos, images)
-- displays storage usage
-- shows bot uptime
-- requires authentication if `STATS_USERNAME` and `STATS_PASSWORD` are configured
-
-**examples:**
-
-```
-/stats
-```
-
 ### `/info`
 
-view bot information and configuration.
+view usage, storage, and system information in one embed.
 
 **parameters:** none
 
 **usage:**
 
-- displays bot version and status
-- shows configured storage type (r2 or local)
-- shows enabled features
+- **usage** — uptime, guild count, unique user count
+- **storage** — files stored (gifs, videos, images), disk usage, and r2 usage against its
+  limit with the cache age
+- **system** — platform, cpu count, memory, bun and gronka versions
 
 **examples:**
 

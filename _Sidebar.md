@@ -5,6 +5,7 @@
 - [Running-for-Free](Running-for-Free)
 - [Installation](Installation)
 - [Configuration](Configuration)
+- [Cookies](Cookies)
 - [Bot-Settings](Bot-Settings)
 
 ## user guide

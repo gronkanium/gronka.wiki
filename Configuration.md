@@ -1,3 +1,12 @@
+`bun run setup` writes a `.env` for you and keeps the explanatory comments from
+`.env.example`, so the generated file documents itself. This page is the reference for every
+value in it. Service logins live in [Cookies](Cookies).
+
+`bun run setup:check` validates an existing `.env`: missing required values, half-configured
+R2, and Windows-shaped paths left over from another machine.
+
+---
+
 all environment variables and configuration options for gronka. environment variables require a restart to change - for the live-editable settings managed from the webui (delivery policy, admin list, maintenance mode, and more), see [test bot documentation](Bot-Settings]].
 
 ## required variables
@@ -67,7 +76,7 @@ PROD_GIF_STORAGE_PATH=./data-prod
 
 base url for serving files.
 
-**default:** `https://cdn.gronka.dev/gifs`
+**default:** `https://{R2_PUBLIC_DOMAIN}/gifs`, or empty if `R2_PUBLIC_DOMAIN` is unset too
 
 **notes:**
 
@@ -144,12 +153,16 @@ R2_BUCKET_NAME=gronka-media
 
 ### `R2_PUBLIC_DOMAIN`
 
-public domain for your r2 bucket.
+public domain for your r2 bucket, as a bare hostname — urls are built as
+`https://{R2_PUBLIC_DOMAIN}/{key}`, so including a scheme here produces broken links.
+
+**default:** empty. with no domain set, r2 uploads are disabled and files fall back to
+discord/local delivery.
 
 **example:**
 
 ```env
-R2_PUBLIC_DOMAIN=https://cdn.example.com
+R2_PUBLIC_DOMAIN=cdn.example.com
 ```
 
 ### `R2_TEMP_UPLOADS_ENABLED`
@@ -250,20 +263,6 @@ R2_CLEANUP_LOG_LEVEL=detailed
 
 ## processing options
 
-### `MAX_GIF_WIDTH`
-
-maximum width for converted gifs in pixels.
-
-**default:** `720`
-
-**range:** 1-4096
-
-**example:**
-
-```env
-MAX_GIF_WIDTH=1080
-```
-
 ### `MAX_GIF_DURATION`
 
 maximum video duration in seconds for conversion.
@@ -276,20 +275,6 @@ maximum video duration in seconds for conversion.
 
 ```env
 MAX_GIF_DURATION=60
-```
-
-### `DEFAULT_FPS`
-
-default frames per second for gif conversion.
-
-**default:** `30`
-
-**range:** 1-120
-
-**example:**
-
-```env
-DEFAULT_FPS=15
 ```
 
 ### `RATE_LIMIT`
@@ -321,7 +306,7 @@ PROD_RATE_LIMIT=10
 
 maximum video file size in bytes for downloads and conversions.
 
-**default:** `104857600` (100MB)
+**default:** `1073741824` (1GB)
 
 **range:** 1+
 
@@ -527,7 +512,7 @@ port for the webui dashboard server.
 
 - webui provides a dashboard for viewing stats and logs
 - typically only accessible from localhost for security
-- can be started with `npm run bot:test:webui` or `npm run bot:prod:webui`
+- can be started with `bun run bot:test:webui` or `bun run bot:prod:webui`
 
 **example:**
 
@@ -751,6 +736,30 @@ optional path to a netscape-format `cookies.txt` file passed to yt-dlp.
 YTDLP_COOKIES_PATH=./tiktok-cookies.txt
 ```
 
+### `INSTAGRAM_COOKIES_PATH`
+
+optional path to a `cookies.json` holding an instagram session — the same file and format
+cobalt uses (`{"instagram": ["mid=...; sessionid=..."]}`).
+
+**optional**
+
+**notes:**
+
+- with a session set, instagram posts download through instagram's own media-info api instead
+  of cobalt. this is the only route that works for photo and carousel posts: cobalt answers
+  `error.api.fetch.empty` for them, and yt-dlp's extractor only ever returns video
+- without it, instagram falls back to cobalt exactly as before — reels keep working, photo
+  posts keep failing
+- the entry must contain a `sessionid`; the api has no anonymous form
+- an expired session logs an error naming the cookie file, and downloads fall back to cobalt
+- in docker, this defaults to `/app/cookies.json`, mounted read-only from `./cookies.json`
+
+**example:**
+
+```env
+INSTAGRAM_COOKIES_PATH=./cookies.json
+```
+
 ## admin configuration
 
 ### `ADMIN_USER_IDS`
@@ -787,6 +796,29 @@ when set, enables notifications for completed downloads and errors.
 NTFY_TOPIC=gronka-notifications
 ```
 
+## support server
+
+### `SUPPORT_INVITE_URL`
+
+invite link to the discord server that supports **your** instance.
+
+**optional** — empty by default
+
+two surfaces use it:
+
+- `/info` adds a "join our server for questions or feature requests" link
+- the ban embed appends `you can appeal at: <invite>` when the ban was created with appeals allowed
+
+when it is empty, `/info` omits the link entirely and the ban embed says appeals go to the bot
+operator without naming a server. leave it empty rather than pointing at someone else's server —
+they cannot action bans on your instance.
+
+**example:**
+
+```env
+SUPPORT_INVITE_URL=https://discord.gg/your-invite
+```
+
 ## test and production bot configuration
 
 gronka supports running separate test and production bots simultaneously using prefixed environment variables. any environment variable can be prefixed with `TEST_` or `PROD_` to create bot-specific configuration.
@@ -811,7 +843,7 @@ PROD_ADMIN_USER_IDS=987654321098765432
 
 ### how it works
 
-when you start a bot with `npm run bot:test` or `npm run bot:prod`, the bot-start script:
+when you start a bot with `bun run bot:test` or `bun run bot:prod`, the bot-start script:
 
 1. reads prefixed environment variables (e.g., `TEST_DISCORD_TOKEN`)
 2. maps them to standard variable names (e.g., `DISCORD_TOKEN`)
@@ -836,9 +868,7 @@ all environment variables support the `TEST_` and `PROD_` prefixes, including:
 - `TEST_GIF_QUALITY` / `PROD_GIF_QUALITY`
 
 **processing options:**
-- `TEST_MAX_GIF_WIDTH` / `PROD_MAX_GIF_WIDTH`
 - `TEST_MAX_GIF_DURATION` / `PROD_MAX_GIF_DURATION`
-- `TEST_DEFAULT_FPS` / `PROD_DEFAULT_FPS`
 - `TEST_RATE_LIMIT` / `PROD_RATE_LIMIT`
 
 **server configuration:**
@@ -899,25 +929,25 @@ the bots connect to the same PostgreSQL server but use different database names 
 
 ```bash
 # start test bot
-npm run bot:test
+bun run bot:test
 
 # start prod bot
-npm run bot:prod
+bun run bot:prod
 
 # register commands
-npm run bot:register:test
-npm run bot:register:prod
+bun run bot:register:test
+bun run bot:register:prod
 ```
 
 for more details, see the [[Test-Bot).
 
 ## local vs docker deployment variable handling
 
-there is an important difference in how environment variables are handled between local deployments (using `npm run bot:prod:webui`) and docker deployments (using `npm run docker:up`).
+there is an important difference in how environment variables are handled between local deployments (using `bun run bot:prod:webui`) and docker deployments (using `bun run docker:up`).
 
-### local deployment (`npm run bot:prod:webui`)
+### local deployment (`bun run bot:prod:webui`)
 
-when you run `npm run bot:prod:webui`, it uses the `bot-start.js` script which:
+when you run `bun run bot:prod:webui`, it uses the `bot-start.js` script which:
 
 1. loads environment variables from your `.env` file
 2. automatically maps **all** `PROD_*` prefixed variables to standard names
@@ -927,17 +957,17 @@ when you run `npm run bot:prod:webui`, it uses the `bot-start.js` script which:
 **all variables support the `PROD_*` prefix** when using local deployment commands:
 
 ```bash
-npm run bot:prod          # uses PROD_* variables
-npm run bot:prod:webui    # uses PROD_* variables
-npm run bot:test          # uses TEST_* variables
-npm run bot:test:webui    # uses TEST_* variables
+bun run bot:prod          # uses PROD_* variables
+bun run bot:prod:webui    # uses PROD_* variables
+bun run bot:test          # uses TEST_* variables
+bun run bot:test:webui    # uses TEST_* variables
 ```
 
-**example:** if you set `PROD_MAX_GIF_DURATION=60` in your `.env`, the bot will use 60 seconds when started with `npm run bot:prod:webui`.
+**example:** if you set `PROD_MAX_GIF_DURATION=60` in your `.env`, the bot will use 60 seconds when started with `bun run bot:prod:webui`.
 
-### docker deployment (`npm run docker:up`)
+### docker deployment (`bun run docker:up`)
 
-when you run `npm run docker:up`, it uses `docker-compose.yml` which:
+when you run `bun run docker:up`, it uses `docker-compose.yml` which:
 
 1. sets environment variables directly in the container
 2. **only supports `PROD_*` prefix for 4 variables:**
@@ -950,7 +980,7 @@ when you run `npm run docker:up`, it uses `docker-compose.yml` which:
 
 **why the difference?**
 
-the docker container uses `docker-entrypoint.sh` which directly executes `node src/bot.js` and `node src/webui-server.js`. it does not use the `bot-start.js` script that performs prefix mapping. instead, variables are set directly in `docker-compose.yml` using docker's variable substitution syntax.
+the docker container uses `docker-entrypoint.sh` which directly executes `bun src/bot.js` and `bun src/webui-server.js`. it does not use the `bot-start.js` script that performs prefix mapping. instead, variables are set directly in `docker-compose.yml` using docker's variable substitution syntax.
 
 note: as of version 0.13.0, `src/server.js` has been removed. the bot process now includes a minimal stats http server.
 
@@ -971,7 +1001,7 @@ all other variables in `docker-compose.yml` use standard names and do not suppor
 
 ```env
 # these use standard names (no PROD_ prefix support)
-CDN_BASE_URL=${CDN_BASE_URL:-https://cdn.gronka.dev/gifs}
+CDN_BASE_URL=${CDN_BASE_URL:-}
 MAX_GIF_DURATION=${MAX_GIF_DURATION:-30}
 GIF_QUALITY=${GIF_QUALITY:-medium}
 ADMIN_USER_IDS=${ADMIN_USER_IDS:-}
@@ -995,7 +1025,7 @@ if you need different values for docker deployment, you must set the standard va
 
 ### example: same config, different methods
 
-**local deployment with `npm run bot:prod:webui`:**
+**local deployment with `bun run bot:prod:webui`:**
 ```env
 PROD_DISCORD_TOKEN=prod_token
 PROD_CLIENT_ID=prod_client_id
@@ -1004,7 +1034,7 @@ PROD_GIF_QUALITY=high
 PROD_R2_BUCKET_NAME=prod-bucket
 ```
 
-**docker deployment with `npm run docker:up`:**
+**docker deployment with `bun run docker:up`:**
 ```env
 PROD_DISCORD_TOKEN=prod_token           # supports PROD_ prefix
 PROD_CLIENT_ID=prod_client_id          # supports PROD_ prefix
@@ -1045,9 +1075,7 @@ R2_CLEANUP_INTERVAL_MS=3600000
 R2_CLEANUP_LOG_LEVEL=detailed
 
 # processing
-MAX_GIF_WIDTH=720
 MAX_GIF_DURATION=30
-DEFAULT_FPS=30
 RATE_LIMIT=10
 
 # file size limits
@@ -1087,6 +1115,9 @@ ADMIN_USER_IDS=123456789012345678
 
 # notifications
 NTFY_TOPIC=gronka-notifications
+
+# support server (optional; empty = no server is named to users)
+SUPPORT_INVITE_URL=
 ```
 
 ## example test/prod bot configuration
@@ -1125,15 +1156,11 @@ PROD_MAX_IMAGE_SIZE=52428800
 PROD_GIF_QUALITY=medium
 
 # test bot processing
-TEST_MAX_GIF_WIDTH=480
 TEST_MAX_GIF_DURATION=15
-TEST_DEFAULT_FPS=15
 TEST_RATE_LIMIT=5
 
 # prod bot processing
-PROD_MAX_GIF_WIDTH=720
 PROD_MAX_GIF_DURATION=30
-PROD_DEFAULT_FPS=30
 PROD_RATE_LIMIT=10
 
 # test bot server
