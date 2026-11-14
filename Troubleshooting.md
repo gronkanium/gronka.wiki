@@ -5,42 +5,46 @@ common problems and how to fix them.
 ### check bot is running
 
 ```bash
-# docker
+# docker: app is the bot and webui, worker runs the media jobs
 docker compose ps
-
-# local
-ps aux | grep node
 ```
+
+run locally (`bun run bot:prod`), the bot lives in the terminal that started it; when it exits, that terminal shows why.
 
 ### check logs
 
+the bot and the workers log to the console:
+
 ```bash
 # docker
-docker compose logs -f app
+docker compose logs -f app worker
 
-# local
-tail -f logs/combined.log
+# the webui's own output stays inside the app container
+docker compose exec -u bun app tail -n 50 /tmp/webui.log
 ```
+
+run locally, the log is that terminal's output.
 
 ### verify discord connection
 
 look for "bot logged in as" message in logs. if missing:
 
-- check `DISCORD_TOKEN` is correct
+- check `PROD_DISCORD_TOKEN` in `.env` is correct (`TEST_DISCORD_TOKEN` for the test bot)
 - verify bot has proper permissions
-- ensure message content intent is enabled
 
 ## commands not appearing
 
 ### register commands
 
 ```bash
-# docker
-docker compose run --rm app bun run register-commands
+# docker (runs inside the running container; `compose run` would start a second bot)
+bun run docker:register
 
 # local
 bun run register-commands
 ```
+
+or open the webui's **settings > slash commands** and press **register**.
 
 ### wait for propagation
 
@@ -70,41 +74,13 @@ sudo apt install ffmpeg
 
 ### file too large
 
-check file size limits:
-
-- videos: 100mb maximum for downloads and conversions (configurable via `MAX_VIDEO_SIZE`)
-- images: 50mb maximum (configurable via `MAX_IMAGE_SIZE`)
-- gif optimization: 50mb maximum
-- gif duration: 30 seconds (configurable via `MAX_GIF_DURATION`)
-
-admin users can bypass these limits.
-
-### unsupported format
-
-supported formats:
-
-- videos: mp4, mov, webm, avi, mkv
-- images: png, jpg, jpeg, webp, gif
-
-if a format isn't working, check ffmpeg can process it:
-
-```bash
-ffmpeg -i test.mp4 -vf "fps=15,scale=480:-1" test.gif
-```
-
-## download issues
-
-### cobalt not responding
-
-```bash
-# check cobalt is running
-docker ps | grep cobalt
+every file the bot downloads, converts or optimizes has one size limit: 1gb by default (the max download size webui setting). anything over the discord attachment limit needs [grep cobalt
 
 # check cobalt logs
 docker logs cobalt
 
 # test cobalt directly
-curl http://localhost:9000/api/info
+curl http://localhost:9000/
 ```
 
 verify `COBALT_API_URL` matches your cobalt instance.
@@ -135,42 +111,38 @@ cobalt has no tiktok cookie support, so age-restricted tiktok posts always fail 
 1. export cookies from a logged-in tiktok browser session in netscape `cookies.txt` format
 2. point `YTDLP_COOKIES_PATH` at the file (in docker, save it as `./ytdlp-cookies.txt` in the project root, it's mounted automatically)
 
-see `YTDLP_COOKIES_PATH` in [Configuration](Configuration) for details.
+see `YTDLP_COOKIES_PATH` in [[Configuration](R2-Storage]]. for a video, `start`/`end` grab a clip under the limit.
 
-### youtube video too long
+### unsupported format
 
-`/download` caps youtube videos at 5 minutes for non-admin users. to grab part of a longer video, pass `start`/`end`, trimmed downloads bypass the cap. admin users (via `ADMIN_USER_IDS`) are exempt.
+supported formats:
+
+- videos: mp4, mov, webm, avi, mkv
+- images: png, jpg, jpeg, webp, gif
+
+if a format isn't working, check ffmpeg can process it:
+
+```bash
+ffmpeg -i test.mp4 -vf "fps=15,scale=480:-1" test.gif
+```
+
+## download issues
+
+### cobalt not responding
+
+```bash
+# check cobalt is running
+docker ps) for details.
+
+### video too big
+
+there is no length limit, only the size limit. a long video over it can still be grabbed in part with `start`/`end`. a stream that is still live is refused until it ends.
 
 ### download timeout
 
-large files may timeout. the bot uses deferred downloads for this:
-
-1. download is queued
-2. you receive a notification when complete
-3. check bot logs for errors
+a job has until the discord interaction expires, about 15 minutes, and the reply says it took too long when it runs out. for a long video, `start`/`end` grab a shorter clip. check the worker logs (`docker compose logs worker`) for what was slow.
 
 ## storage issues
-
-### files not saving
-
-check storage path permissions:
-
-```bash
-# docker
-docker compose exec app ls -la /app/data
-
-# local (check your configured storage path)
-ls -la ./data-prod
-# or for test bot
-ls -la ./data-test
-```
-
-fix permissions:
-
-```bash
-sudo chown -R $USER:$USER data-prod data-test
-chmod -R 755 data-prod data-test
-```
 
 ### r2 upload failures
 
@@ -181,7 +153,7 @@ chmod -R 755 data-prod data-test
 
 ### storage full
 
-check disk usage:
+jobs download into `./temp` and delete their folder when they end. check disk usage:
 
 ```bash
 # docker
@@ -217,27 +189,7 @@ test health endpoint:
 curl http://localhost:3000/health
 ```
 
-should return:
-
-```json
-{ "status": "ok", "uptime": 12345 }
-```
-
-if failing, check server logs for errors.
-
-## rate limiting
-
-### commands rate limited
-
-- 10-second cooldown between commands per user (configurable via `RATE_LIMIT`)
-- wait before using another command
-- admin users bypass rate limiting
-
-to become an admin, add your user id to `ADMIN_USER_IDS`:
-
-```env
-ADMIN_USER_IDS=your_user_id_here
-```
+it answers 200 once the bot is connected to discord, 503 before that. if it never turns 200, check the bot logs.
 
 ## docker issues
 
@@ -262,8 +214,8 @@ docker compose config
 fix volume permissions:
 
 ```bash
-sudo chown -R $USER:$USER data-prod data-test temp logs
-chmod -R 755 data-prod data-test temp logs
+sudo chown -R $USER:$USER temp
+chmod -R 755 temp
 ```
 
 ### code changes not reflected
@@ -275,139 +227,6 @@ docker compose build --no-cache
 docker compose up -d
 ```
 
-## jekyll stats issues
-
-### stats not updating
-
-1. **check bot server is running:**
-   ```bash
-   curl http://YOUR_BOT_SERVER_LOCAL_IP:3000/health
-   ```
-
-2. **check api endpoint:**
-   ```bash
-   curl http://YOUR_BOT_SERVER_LOCAL_IP:3000/api/stats/24h
-   # or with auth
-   curl -u "username:password" http://YOUR_BOT_SERVER_LOCAL_IP:3000/api/stats/24h
-   ```
-
-3. **check network connectivity:**
-   ```bash
-   ping YOUR_BOT_SERVER_LOCAL_IP
-   ```
-
-4. **check file permissions:**
-   ```bash
-   ls -la _data/stats.json
-   # ensure the script can write to _data directory
-   ```
-
-5. **check logs:**
-   ```bash
-   tail -f logs/jekyll-update.log
-   ```
-
-6. **check environment variables:**
-   ```bash
-   # verify BOT_API_URL is set correctly
-   grep BOT_API_URL .env
-   ```
-
-### stats show zero or old data
-
-1. **verify bot has processed files:**
-   - check bot database has recent entries in `processed_urls` table
-   - verify files were processed within the last 24 hours
-
-2. **check time window:**
-   - stats are for last 24 hours from current time
-   - if no activity in last 24 hours, stats will be zero
-
-3. **verify file was updated:**
-   ```bash
-   # check modification time
-   ls -l _data/stats.json
-   # should be recent if stats update ran
-   ```
-
-4. **check jekyll rebuild:**
-   - stats file must exist before jekyll builds
-   - verify `scripts/update-jekyll-site.sh` ran the stats update step
-
-5. **verify api response:**
-   ```bash
-   # test the endpoint directly
-   curl http://YOUR_BOT_SERVER_LOCAL_IP:3000/api/stats/24h
-   ```
-
-### authentication errors
-
-1. **verify credentials match:**
-   - `STATS_USERNAME` and `STATS_PASSWORD` on jekyll server must match bot server
-   - check both `.env` files have the same values
-
-2. **check bot server config:**
-   - verify `STATS_USERNAME` and `STATS_PASSWORD` are set on bot server
-   - if not set on bot server, omit them from jekyll server `.env`
-
-3. **test with curl:**
-   ```bash
-   # test authentication
-   curl -u "username:password" http://YOUR_BOT_SERVER_LOCAL_IP:3000/api/stats/24h
-   ```
-
-4. **check basic auth:**
-   - ensure both username and password are provided if auth is enabled
-   - verify no extra spaces or special characters in credentials
-
-### script fails but build continues
-
-this is expected behavior - the update script is designed to continue even if stats update fails. check:
-
-1. **logs:**
-   ```bash
-   # review update script logs
-   tail -f logs/jekyll-update.log
-   # look for warning messages about stats update
-   ```
-
-2. **network issues:**
-   - bot server may be temporarily unavailable
-   - check bot server is running and accessible
-
-3. **api errors:**
-   - check bot server logs for api endpoint errors
-   - verify `/api/stats/24h` endpoint is working
-
-4. **last known stats:**
-   - jekyll will use the last successfully updated stats file
-   - check `_data/stats.json` modification time
-
-### stats not appearing in footer
-
-1. **check stats file exists:**
-   ```bash
-   cat _data/stats.json
-   ```
-
-2. **verify jekyll build:**
-   ```bash
-   # rebuild jekyll
-   bundle exec jekyll build
-   # check footer in built site
-   grep "past 24 hours" _site/index.html
-   ```
-
-3. **check footer template:**
-   - verify `_includes/footer.html` has the stats display code
-   - check for syntax errors in liquid template
-
-4. **verify stats data format:**
-   ```bash
-   # stats.json should have these fields
-   cat _data/stats.json | jq .
-   ```
-
 ## getting help
 
 if you're still having issues:
@@ -417,8 +236,4 @@ if you're still having issues:
 3. test individual components (ffmpeg, cobalt, r2)
 4. check github issues for similar problems
 
-common log locations:
-
-- docker: `docker compose logs -f`
-- local: `logs/combined.log` and `logs/error.log`
-- jekyll updates: `logs/jekyll-update.log`
+logs go to the console only: `docker compose logs -f app worker`. the webui's issues page lists recent failures by command, site and error, with the full link, cause and steps tried for each.

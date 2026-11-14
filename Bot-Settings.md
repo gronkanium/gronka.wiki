@@ -1,8 +1,8 @@
-live-editable bot settings, managed from the webui settings page. unlike the environment variables in [`R2_TEMP_UPLOAD_TTL_HOURS`](Configuration]], these are stored in postgres (`bot_settings` table) and take effect without a restart or redeploy.
+live-editable bot settings, managed from the webui settings page. unlike the environment variables in [Configuration](Configuration), these are stored in postgres (`bot_settings` table) and take effect without a restart or redeploy.
 
 ## how it works
 
-open the webui (default `http://localhost:3001`) and go to **settings**. every change is saved immediately. most settings are read per command through a short cache, so changes take effect within about 10 seconds. two settings (`admin_user_ids` and `rate_limit_cooldown`) are instead cached inside the bot process and refresh on a one-minute interval, as noted on each.
+open the webui (default `http://localhost:3001`) and go to **settings**. every change is saved immediately. settings are read per command through a short cache, so changes take effect within about 10 seconds.
 
 ## delivery settings
 
@@ -26,7 +26,7 @@ how `/download` serves x/twitter videos.
 
 ### `twitter_direct_url_fallback`
 
-when an x/twitter download fails (for example the video is over the size or duration limit), reply with the direct media url instead of an error.
+when an x/twitter download fails (for example the video is over the size limit), reply with the direct media url instead of an error.
 
 **default:** `on`
 
@@ -38,62 +38,60 @@ reply with the direct media url from cobalt instead of downloading/uploading, fo
 
 ## limits
 
-### `max_video_duration`
+### `max_video_size_mb`
 
-maximum video length in seconds for non-admin downloads. admins are unlimited.
+largest file the bot downloads, converts or optimizes, in mb. when the source reports a size, a file over it is refused before anything downloads; otherwise the download stops the moment it passes the limit.
 
-**default:** `300` (5 minutes) · **range:** 30-7200
+**default:** `MAX_VIDEO_SIZE` (1024) · **range:** 50-2048
 
-### `rate_limit_cooldown`
+### `upload_ttl_tiers`
 
-seconds a non-admin must wait between commands. overrides the `RATE_LIMIT` environment variable when set.
+how long an r2 upload lives, by size: `MB:hours` pairs, e.g. `100:72,250:24,500:8,1024:2`. a file keeps the hours of the first tier it fits under. used by the cleanup job and shown in the reply. see [R2-Storage](R2-Storage).
 
-**default:** the `RATE_LIMIT` env value (10 if unset) · **range:** 1-3600
+### `r2_soft_limit_gb`
 
-**notes:** cached in the bot process; changes apply within a minute.
+new r2 uploads are refused while the bucket holds more than this. `0` turns the guard off.
 
-## access control
+## sources
 
-### `admin_user_ids`
+the webui **sources** and **checks** pages edit these too.
 
-discord user ids with admin privileges (bypass rate limiting and size/duration caps), managed as an add/remove list in the webui. entries from the `ADMIN_USER_IDS` environment variable are shown read-only and always remain admins.
+### `disabled_services`
 
-**notes:** cached in the bot process; changes apply within a minute.
+download sources that are turned off. a `/download` from a turned-off source is refused with a message instead of downloading; every source not listed is on.
 
-### `moderation_enabled`
+**default:** none
 
-enforce user bans - when on, banned users are blocked from every command.
+### `source_routes`
+
+per site, the order the bot tries its download engines in and which engines are switched off. sites not listed use the built-in order.
+
+**default:** the built-in order
+
+### `source_checks`
+
+once a day, download one public example link per source and check each returns the expected kind of media. results show on the checks page.
 
 **default:** `off`
+
+### `webui_issue_states`
+
+which issues are muted or resolved on the webui **issues** page, where it is set.
+
+## availability
 
 ### `maintenance_mode`
 
-when on, all commands reply with a maintenance notice for non-admin users. admins can still use the bot normally.
+when on, every command replies with a maintenance notice. the webui sidebar marks **settings** with a maintenance badge while it is on.
 
 **default:** `off`
 
-## storage
+### `queue_paused`
 
-### `admin_uploads_expire`
-
-apply the temporary-upload ttl cleanup ([[Configuration)) to admin r2 uploads too. off means admin uploads are permanent.
+workers stop taking new media jobs; running ones finish. use it to drain before a deploy.
 
 **default:** `off`
-
-**notes:** only affects uploads made after enabling; files uploaded while it was off stay permanent.
-
-## notifications
-
-### `ntfy_topic`
-
-ntfy topic to push command/alert notifications to. blank disables ntfy. defaults to the `NTFY_TOPIC` environment variable.
-
-### `ntfy_server`
-
-ntfy server hostname, for self-hosted ntfy instances.
-
-**default:** `ntfy.sh`
 
 ## bot presence
 
-the card at the top of the settings page sets the bot's discord status (`online`/`idle`/`dnd`/`invisible`) and custom activity text. the presence is persisted and restored when the bot restarts.
+the **bot** page sets what discord shows for the bot: username, avatar, banner, about me, status (`online`/`idle`/`dnd`/`invisible`) and custom status. changes wait behind a save bar with **reset** and **save changes**. the presence is persisted and restored when the bot restarts; discord itself keeps the rest.

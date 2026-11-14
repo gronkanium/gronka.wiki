@@ -21,7 +21,7 @@ no component requires a paid subscription, api key, or domain name.
 
 ## step 1: pick where to run it
 
-the bot needs docker, roughly 2 gb of ram (the stack runs four containers: bot, postgres, cobalt, watchtower), and a few gb of disk. it makes only outbound connections to discord, so you do **not** need a public ip, port forwarding, or a domain, it runs fine behind any home nat.
+the bot needs docker, roughly 2 gb of ram (the stack runs bot, two media workers, postgres and cobalt), and a few gb of disk. it makes only outbound connections to discord, so you do **not** need a public ip, port forwarding, or a domain, it runs fine behind any home nat.
 
 ### option a: your own hardware
 
@@ -64,15 +64,11 @@ R2_BUCKET_NAME=gronka-media
 R2_PUBLIC_DOMAIN=https://pub-xxxxxxxx.r2.dev
 ```
 
-to make sure you never grow past the free 10 gb, enable temporary uploads so old files clean themselves up:
+to make sure you never grow past the free 10 gb, turn on the cleanup so uploads delete themselves after a few hours to days, by size:
 
 ```env
-R2_TEMP_UPLOADS_ENABLED=true
 R2_CLEANUP_ENABLED=true
-R2_TEMP_UPLOAD_TTL_HOURS=72
 ```
-
-deduplication is built in (files are stored by content hash), so repeated downloads of the same media don't consume extra space.
 
 ## step 4: run it
 

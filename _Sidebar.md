@@ -18,9 +18,7 @@
 
 ## reference
 
-- [API-Endpoints](API-Endpoints)
-- [Technical-Specification](Technical-Specification)
-- [Logging-Platform](Logging-Platform)
+- [Content-API](Content-API)
 
 ## troubleshooting
 
